@@ -2,7 +2,7 @@
 authors = [{ name = "eemim", email = "eemim@protonmail.com" }]
 name = "pypistale"
 license = {text = "MIT"}
-version = "0.1.0"
+version = "0.2.0"
 description = "A CLI tool that checks how recently your project's dependencies were last updated on PyPI."
 readme = "README.md"
 requires-python = ">=3.10"
