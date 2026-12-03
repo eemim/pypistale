@@ -10,7 +10,7 @@ def test_main_no_dependency_file(tmp_path, monkeypatch):
     result = CliRunner().invoke(main, [])
     assert result.exit_code == 1
     assert "Error: No supported dependency file found." in result.output
-    assert "Traceback" not in result.output
+    assert isinstance(result.exception, SystemExit)  # clean exit, not a crash
 
 
 def test_main_transitive_no_lock_file(tmp_path, monkeypatch):
