@@ -46,13 +46,21 @@ async def fetch_newest_release(package: str, client: httpx.AsyncClient) -> dict 
         return None
 
 
-async def run_check(transitive: bool = False, json_output: bool = False):
+async def run_check(
+    transitive: bool = False,
+    json_output: bool = False,
+    client: httpx.AsyncClient | None = None,
+):
+    # Callers (e.g. tests) may pass their own client; otherwise open one for this run
+    if client is None:
+        async with httpx.AsyncClient() as client:
+            return await run_check(transitive, json_output, client)
+
     deps = get_dependency_file(transitive=transitive)
 
-    async with httpx.AsyncClient() as client:
-        results = await asyncio.gather(
-            *[fetch_newest_release(name, client) for name in deps]
-        )
+    results = await asyncio.gather(
+        *[fetch_newest_release(name, client) for name in deps]
+    )
 
     output = []
 
