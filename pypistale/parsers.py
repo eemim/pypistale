@@ -33,7 +33,7 @@ def parse_requirement(dependency_file: str) -> dict[str, str]:
 
 
 # Handle .lock files
-# Works for both Poetry and uv.lock files since they have the same format for package entries
+# Works for uv.lock, poetry.lock and pdm.lock files since they share the same format for package entries
 def parse_lockfile(dependency_file: str) -> dict[str, str]:
     packages = {}
     with open(dependency_file, "r") as file:
@@ -79,11 +79,11 @@ def parse_tomlfile(dependency_file: str) -> dict[str, str]:
     # Poetry [tool.poetry.dependencies] and [tool.poetry.dev-dependencies]
     poetry = data.get("tool", {}).get("poetry", {})
     for section in ["dependencies", "dev-dependencies"]:
-        packages.update(poetry.get(section, {}))
+        _parse_dep_table(poetry.get(section, {}), packages)
 
     # Poetry newer group format [tool.poetry.group.X.dependencies]
     for group in poetry.get("group", {}).values():
-        packages.update(group.get("dependencies", {}))
+        _parse_dep_table(group.get("dependencies", {}), packages)
 
     return packages
 
@@ -95,8 +95,7 @@ def parse_pipfile(dependency_file: str) -> dict[str, str]:
 
     packages = {}
     for section in ["packages", "dev-packages"]:
-        if section in data:
-            packages.update(data[section])
+        _parse_dep_table(data.get(section, {}), packages)
     return packages
 
 
@@ -127,8 +126,11 @@ DIRECT_PARSERS: dict[str, Callable] = {
 }
 
 # --transitive set, so we also parse transitive dependencies from lock files
+# Listed by name: other *.lock files (Pipfile.lock, Cargo.lock, ...) are not Python lock files in this format
 TRANSITIVE_PARSERS: dict[str, Callable] = {
-    "*.lock": parse_lockfile,
+    "uv.lock": parse_lockfile,
+    "poetry.lock": parse_lockfile,
+    "pdm.lock": parse_lockfile,
 }
 
 
@@ -139,7 +141,7 @@ def get_dependency_file(transitive: bool = False) -> dict[str, str]:
             matches = list(Path(".").glob(pattern))
             if matches:
                 return parser(str(matches[0]))
-        raise FileNotFoundError("No lock file found.")
+        raise FileNotFoundError("No uv.lock, poetry.lock or pdm.lock file found.")
 
     # For direct deps, check for pyproject.toml/Pipfile/setup.cfg first
     for pattern, parser in DIRECT_PARSERS.items():
@@ -180,3 +182,21 @@ def _parse_dep_list(deps: list, packages: dict) -> None:
             if req:
                 name, specifier = req
                 packages[name] = specifier
+
+
+def _parse_dep_table(deps: dict, packages: dict) -> None:
+    """Add Poetry/Pipfile style `name = spec` entries to packages.
+
+    A spec is either a version string ("^1.0", "*") or a table such as
+    {version = "^1.0", extras = [...]}. Specs without a version (git/path
+    deps, multi-constraint lists) are treated as unpinned. Poetry's `python`
+    entry is the interpreter constraint, not a package, so it is skipped.
+    """
+    for name, spec in deps.items():
+        if name.lower() == "python":
+            continue
+        if isinstance(spec, dict):
+            spec = spec.get("version", "")
+        elif not isinstance(spec, str):
+            spec = ""
+        packages[name] = spec

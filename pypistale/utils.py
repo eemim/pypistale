@@ -20,7 +20,7 @@ def severity_for_days(result: int):
 
 def format_specifier(specifier: str) -> str:
     """Display specifier in a more user-friendly way, removing operators and formatting unpinned dependencies."""
-    if not specifier:
+    if not specifier or specifier == "*":
         return f"{ITALIC}unpinned{RESET_ITALIC}"
     return re.sub(r"^[=<>!~^]+", "", specifier).strip()
 

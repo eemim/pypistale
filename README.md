@@ -17,7 +17,7 @@ Enter the **PyPIstale** !
 
 ## WHAT DOES IT DO?
 
-- Searches your project for a dependency file whether that's a `requirements.txt`,`requirements-dev.txt`, `pyproject.toml`, `Pipfile`, `setup.cfg` or a `uv/poetry.lock` file for full transitive dependency inspection. Dev dependencies are included by default.
+- Searches your project for a dependency file whether that's a `requirements.txt`,`requirements-dev.txt`, `pyproject.toml`, `Pipfile`, `setup.cfg` or a `uv.lock`/`poetry.lock`/`pdm.lock` file for full transitive dependency inspection. Dev dependencies are included by default.
 
 > **pyproject.toml support:**
 >
@@ -51,10 +51,10 @@ pypistale
 
 ### FLAGS
 
-| Flag           | Description                                                                                                  |
-|----------------|--------------------------------------------------------------------------------------------------------------|
-| `--transitive` | Use the project's `.lock` file to include transitive dependencies (deps of deps) instead of just direct ones |
-| `--json`       | Output results as JSON instead of the default terminal output                                                |
+| Flag           | Description                                                                                                                                 |
+|----------------|---------------------------------------------------------------------------------------------------------------------------------------------|
+| `--transitive` | Use the project's `uv.lock`, `poetry.lock` or `pdm.lock` file to include transitive dependencies (deps of deps) instead of just direct ones |
+| `--json`       | Output results as JSON instead of the default terminal output                                                                               |
 
 ### EXAMPLES
 

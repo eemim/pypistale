@@ -15,6 +15,10 @@ async def fetch_newest_release(package: str, client: httpx.AsyncClient) -> dict 
             url=f"https://pypi.org/pypi/{package}/json",
             headers={"Accept": "application/json"},
         )
+        if res.status_code == 404:
+            print(f"\nPackage not found on PyPI: {package}", file=sys.stderr)
+            return None
+        res.raise_for_status()
         data = res.json()
 
         # Handle KeyError for not found packages
@@ -36,19 +40,27 @@ async def fetch_newest_release(package: str, client: httpx.AsyncClient) -> dict 
         print(f"\nNo valid release files found for package: {package}", file=sys.stderr)
         return None
 
-    # Handle errors outside previous checks
-    except (KeyError, IndexError, httpx.HTTPError) as e:
+    # Handle errors outside previous checks (ValueError covers invalid JSON bodies)
+    except (KeyError, IndexError, ValueError, httpx.HTTPError) as e:
         print(f"\nFailed to fetch release for '{package}': {e}", file=sys.stderr)
         return None
 
 
-async def run_check(transitive: bool = False, json_output: bool = False):
+async def run_check(
+    transitive: bool = False,
+    json_output: bool = False,
+    client: httpx.AsyncClient | None = None,
+):
+    # Callers (e.g. tests) may pass their own client; otherwise open one for this run
+    if client is None:
+        async with httpx.AsyncClient() as client:
+            return await run_check(transitive, json_output, client)
+
     deps = get_dependency_file(transitive=transitive)
 
-    async with httpx.AsyncClient() as client:
-        results = await asyncio.gather(
-            *[fetch_newest_release(name, client) for name in deps]
-        )
+    results = await asyncio.gather(
+        *[fetch_newest_release(name, client) for name in deps]
+    )
 
     output = []
 
