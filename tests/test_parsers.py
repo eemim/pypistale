@@ -184,6 +184,24 @@ def test_parse_tomlfile_poetry(pyproject_toml_poetry):
     assert "pytest" in result  # dev deps included
 
 
+def test_parse_tomlfile_poetry_normalizes_values(tmp_path):
+    f = tmp_path / "pyproject.toml"
+    f.write_text(
+        "[tool.poetry.dependencies]\n"
+        'python = "^3.10"\n'
+        'requests = { version = "^2.28.0", extras = ["socks"] }\n'
+        'mylib = { git = "https://example.com/mylib.git" }\n'
+        "\n"
+        "[tool.poetry.group.dev.dependencies]\n"
+        'pytest = { version = "^8.0.0" }\n'
+    )
+    result = parse_tomlfile(str(f))
+    assert "python" not in result  # interpreter constraint, not a package
+    assert result["requests"] == "^2.28.0"
+    assert result["mylib"] == ""  # no version: unpinned
+    assert result["pytest"] == "^8.0.0"
+
+
 # ── parse_pipfile ─────────────────────────────────────────────────────────────
 
 
@@ -196,6 +214,16 @@ def test_parse_pipfile_happy_path(pipfile):
 def test_parse_pipfile_includes_dev(pipfile):
     result = parse_pipfile(pipfile)
     assert "pytest" in result
+
+
+def test_parse_pipfile_table_value(tmp_path):
+    f = tmp_path / "Pipfile"
+    f.write_text(
+        "[packages]\n"
+        'requests = { version = "==2.28.0", extras = ["socks"] }\n'
+    )
+    result = parse_pipfile(str(f))
+    assert result["requests"] == "==2.28.0"
 
 
 # ── parse_setupcfg ────────────────────────────────────────────────────────────

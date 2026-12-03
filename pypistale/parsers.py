@@ -79,11 +79,11 @@ def parse_tomlfile(dependency_file: str) -> dict[str, str]:
     # Poetry [tool.poetry.dependencies] and [tool.poetry.dev-dependencies]
     poetry = data.get("tool", {}).get("poetry", {})
     for section in ["dependencies", "dev-dependencies"]:
-        packages.update(poetry.get(section, {}))
+        _parse_dep_table(poetry.get(section, {}), packages)
 
     # Poetry newer group format [tool.poetry.group.X.dependencies]
     for group in poetry.get("group", {}).values():
-        packages.update(group.get("dependencies", {}))
+        _parse_dep_table(group.get("dependencies", {}), packages)
 
     return packages
 
@@ -95,8 +95,7 @@ def parse_pipfile(dependency_file: str) -> dict[str, str]:
 
     packages = {}
     for section in ["packages", "dev-packages"]:
-        if section in data:
-            packages.update(data[section])
+        _parse_dep_table(data.get(section, {}), packages)
     return packages
 
 
@@ -180,3 +179,21 @@ def _parse_dep_list(deps: list, packages: dict) -> None:
             if req:
                 name, specifier = req
                 packages[name] = specifier
+
+
+def _parse_dep_table(deps: dict, packages: dict) -> None:
+    """Add Poetry/Pipfile style `name = spec` entries to packages.
+
+    A spec is either a version string ("^1.0", "*") or a table such as
+    {version = "^1.0", extras = [...]}. Specs without a version (git/path
+    deps, multi-constraint lists) are treated as unpinned. Poetry's `python`
+    entry is the interpreter constraint, not a package, so it is skipped.
+    """
+    for name, spec in deps.items():
+        if name.lower() == "python":
+            continue
+        if isinstance(spec, dict):
+            spec = spec.get("version", "")
+        elif not isinstance(spec, str):
+            spec = ""
+        packages[name] = spec

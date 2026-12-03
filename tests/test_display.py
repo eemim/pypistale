@@ -15,3 +15,7 @@ def test_clean_specifier_range():
 
 def test_clean_specifier_unpinned():
     assert "unpinned" in format_specifier("")
+
+
+def test_clean_specifier_wildcard_is_unpinned():
+    assert "unpinned" in format_specifier("*")
