@@ -33,7 +33,7 @@ def parse_requirement(dependency_file: str) -> dict[str, str]:
 
 
 # Handle .lock files
-# Works for both Poetry and uv.lock files since they have the same format for package entries
+# Works for uv.lock, poetry.lock and pdm.lock files since they share the same format for package entries
 def parse_lockfile(dependency_file: str) -> dict[str, str]:
     packages = {}
     with open(dependency_file, "r") as file:
@@ -126,8 +126,11 @@ DIRECT_PARSERS: dict[str, Callable] = {
 }
 
 # --transitive set, so we also parse transitive dependencies from lock files
+# Listed by name: other *.lock files (Pipfile.lock, Cargo.lock, ...) are not Python lock files in this format
 TRANSITIVE_PARSERS: dict[str, Callable] = {
-    "*.lock": parse_lockfile,
+    "uv.lock": parse_lockfile,
+    "poetry.lock": parse_lockfile,
+    "pdm.lock": parse_lockfile,
 }
 
 
@@ -138,7 +141,7 @@ def get_dependency_file(transitive: bool = False) -> dict[str, str]:
             matches = list(Path(".").glob(pattern))
             if matches:
                 return parser(str(matches[0]))
-        raise FileNotFoundError("No lock file found.")
+        raise FileNotFoundError("No uv.lock, poetry.lock or pdm.lock file found.")
 
     # For direct deps, check for pyproject.toml/Pipfile/setup.cfg first
     for pattern, parser in DIRECT_PARSERS.items():

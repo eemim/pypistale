@@ -43,6 +43,39 @@ def test_get_dependency_file_transitive_uses_lockfile(setup_files):
     assert "requests" not in result
 
 
+def test_transitive_ignores_pipfile_lock(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "Pipfile.lock").write_text('{"default": {"requests": {}}}')
+    with pytest.raises(FileNotFoundError):
+        get_dependency_file(transitive=True)
+
+
+def test_transitive_uses_poetry_lock(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "poetry.lock").write_text(
+        "[[package]]\n" 'name = "click"\n' 'version = "8.0.0"\n'
+    )
+    assert get_dependency_file(transitive=True) == {"click": "8.0.0"}
+
+
+def test_transitive_uses_pdm_lock(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "pdm.lock").write_text(
+        "[metadata]\n"
+        'groups = ["default"]\n'
+        "\n"
+        "[[package]]\n"
+        'name = "click"\n'
+        'version = "8.0.0"\n'
+        'requires_python = ">=3.7"\n'
+        'dependencies = ["colorama; platform_system == \\"Windows\\""]\n'
+        "files = [\n"
+        '    {file = "click-8.0.0-py3-none-any.whl", hash = "sha256:abc"},\n'
+        "]\n"
+    )
+    assert get_dependency_file(transitive=True) == {"click": "8.0.0"}
+
+
 def test_pyproject_toml_preferred_over_requirements(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "pyproject.toml").write_text(
